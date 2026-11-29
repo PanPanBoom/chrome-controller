@@ -12,7 +12,10 @@ export class BowdtvSource extends Source
 
     async login()
     {
-        if(!this.bearer || this.bearer.length === 0)
+        const exp = this.bearerToken && JSON.parse(Buffer.from(this.bearerToken.split(".")[1], "base64url").toString()).exp * 1000;
+        this.log(`${exp} <= ${Date.now()} : ${exp <= Date.now()}`);
+
+        if(!this.bearerToken || this.bearerToken.length === 0 || exp <= Date.now())
         {
             this.log('Logging in...');
             try
@@ -26,6 +29,8 @@ export class BowdtvSource extends Source
                         password: process.env.BOWDTV_PASSWORD
                     }
                 });
+
+                this.log(JSON.parse(res.body));
 
                 const cookie = res.headers["set-cookie"][0].split(';')[0];
 
@@ -42,7 +47,10 @@ export class BowdtvSource extends Source
                     })
                 ]);
     
-                this.bearer = `Bearer ${JSON.parse(responses[0].body).token}`;
+                this.bearerToken = JSON.parse(responses[0].body).token;
+                this.headers = {
+                    Authorization: `Bearer ${this.bearerToken}`
+                }
                 this.profile = JSON.parse(responses[1].body).profiles[0].id;
             }
 
@@ -52,7 +60,7 @@ export class BowdtvSource extends Source
             }
         }
 
-        this.log(this.bearer);
+        this.log(this.bearerToken);
     }
 
     fetchUrl(id, episodeInfo)
@@ -72,9 +80,7 @@ export class BowdtvSource extends Source
         }
 
         const sourcesRes = await gotScraping.get(`${showEndpoint}/probe${params.keys.length > 0 ? '?' + params : ''}`, {
-            headers: {
-                Authorization: this.bearer
-            }
+            headers: this.headers
         });
 
         const rawSources = JSON.parse(sourcesRes.body);
@@ -84,8 +90,8 @@ export class BowdtvSource extends Source
 
         const getLangScore = (item) => {
             const langs = item.audioLanguages || [];
-            if (langs.length > 1 && langs.includes('fr')) return 3;
-            if (item.lang === 'VF' || langs.includes('fr')) return 2;
+            if (item.lang === 'VF' || langs.includes('fr')) return 3;
+            if (item.lang === 'VOSTFR') return 2;
             if (item.lang === 'VO') return 1;
             return 0;
         };
@@ -117,9 +123,7 @@ export class BowdtvSource extends Source
     async resolveAd(showEndpoint, params)
     {
         const res = await gotScraping.get(`${showEndpoint}/stream?${params}`, {
-            headers: {
-                Authorization: this.bearer
-            }
+            headers: this.headers
         });
 
         const data = JSON.parse(res.body);
@@ -131,9 +135,7 @@ export class BowdtvSource extends Source
             await new Promise(res => setTimeout(res, data.ad.skippableAfterSec * 1000));
 
             await gotScraping.post("https://api.bowdtv.com/api/v1/playback/ad-complete", {
-                headers: {
-                    Authorization: this.bearer
-                },
+                headers: this.headers,
                 json: {
                     beaconChallenge: data.ad.beaconChallenge,
                     played: 1
