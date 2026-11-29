@@ -8,9 +8,9 @@ export class Movie extends Show
         this.mediaType = 'movie';
     }
 
-    details(movie, collection = null, similars = null)
+    details(movie, collection = null, similars = null, trailers = null)
     {
-        const data = super.details(movie, collection, similars);
+        const data = super.details(movie, collection, similars, trailers);
         
         return {
             ...data,

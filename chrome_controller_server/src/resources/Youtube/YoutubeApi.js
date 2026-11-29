@@ -36,6 +36,14 @@ export class YoutubeApi extends Api
         });
     }
 
+    getShowById(id)
+    {
+        return this.apiClient.videos.list({
+            id,
+            part: 'snippet'
+        });
+    }    
+
     async sendListsRequest(filter)
     {
         return {

@@ -28,9 +28,9 @@ export class TMDBMapperManager extends TMDBMapper
         return this.mappers[show.media_type].list(show, info, relevance);
     }
 
-    details(show, collection, similars)
+    details(show, collection, similars, trailers)
     {
-        return this.mappers[show.media_type].details(show, collection, similars)
+        return this.mappers[show.media_type].details(show, collection, similars, trailers);
     }
 
     review(review)

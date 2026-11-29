@@ -7,6 +7,7 @@ import { baseListsFilters, specificListsFilters } from "./lists.js";
 import { getAllShows, getShowsByFilter } from "../../db.js";
 import { excludedGenreIds } from "./mappers/People.js";
 import * as Credit from './domain/Credit.js';
+import { ResourceManager } from "../ResourceManager.js";
 
 export class TMDB extends Resource
 {
@@ -115,7 +116,11 @@ export class TMDB extends Resource
             ?.sort((a, b) => b.popularity - a.popularity)
             .map(show => this.mapper.carousel({ ...show, media_type }));
 
-        return this.mapper.details({ ...show, media_type }, showsInCollection, similarShows);
+        const trailers = await Promise.all(show?.videos?.results
+            .filter(video => video.type.toLowerCase() === "trailer" && video.site.toLowerCase() === "youtube")
+            .map(video => ResourceManager.resources.youtube.getShowById(video.key)));
+
+        return this.mapper.details({ ...show, media_type }, showsInCollection, similarShows, trailers);
     }
 
     async getPersonById(id)

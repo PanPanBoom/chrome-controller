@@ -21,6 +21,12 @@ export class Youtube extends Resource
             .then(shows => shows.data.items.map(show => this.mapper.carousel(show)))
     }
 
+    getShowById(id)
+    {
+        return this.api.getShowById(id)
+            .then(res => this.mapper.carousel(res.data.items[0]));
+    }
+
     async sendListsRequest(filter)
     {
         return {

@@ -43,7 +43,7 @@ export type MovieDTO = ShowCarouselDTO & {
         name: string;
         img: string;
     }[];
-    trailer: string;
+    trailers: ShowCarouselDTO[];
     collection: ShowCarouselDTO[];
     similars: ShowCarouselDTO[];
 };

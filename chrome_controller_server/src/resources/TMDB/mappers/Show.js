@@ -12,7 +12,7 @@ export class Show extends TMDBMapper
         this.mediaType = '';
     }
 
-    details(show, collection = null, similars = null)
+    details(show, collection = null, similars = null, trailers = null)
     {
         const base = super.details(show)
         const showInDB = getShowById(base.id);
@@ -40,7 +40,7 @@ export class Show extends TMDBMapper
                 name: provider.provider_name,
                 img: provider.logo_path && (this.imageBaseUrl + provider.logo_path),
             })) || [],
-            trailer: show?.videos?.results?.find(video => video.type.toLowerCase() === "trailer" && video.site.toLowerCase() === "youtube" && video.iso_639_1 === "fr" && video.iso_3166_1 === "FR" && !video.name.toLowerCase().includes("vost"))?.key,
+            trailers,
             nextStartTime: showInDB?.nextStartTime,
             currentEpisodeInfo: showInDB && {
                 season: showInDB?.currentSeason,

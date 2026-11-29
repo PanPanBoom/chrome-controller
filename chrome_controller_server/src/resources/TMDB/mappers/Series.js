@@ -8,9 +8,9 @@ export class Series extends Show
         this.mediaType = 'tv';
     }    
 
-    details(series, collection = null, similars = null)
+    details(series, collection = null, similars = null, trailers = null)
     {
-        const data = super.details(series, collection, similars);
+        const data = super.details(series, collection, similars, trailers);
         
         return {
             ...data,
