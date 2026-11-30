@@ -86,7 +86,19 @@ export const Episode = (props: EpisodeProps) => {
                     }}>
                         <CustomText className="text-xs text-secondary">{informations.join(' | ')}</CustomText>
                         <CustomText className="text-sm text-justify">{props.episode.overview}</CustomText>
-                        <WatchButton showId={props.showId} episodeInfo={{ season: props.episode.season_number, episode: props.episode.episode_number }} shouldCheck={expanded} release_date={props.episode.air_date}/>
+                        <View className="flex-row">
+
+                            <WatchButton
+                                className="flex-1"
+                                showId={props.showId}
+                                episodeInfo={{
+                                    season: props.episode.season_number, 
+                                    episode: props.episode.episode_number 
+                                }}
+                                shouldCheck={expanded}
+                                release_date={props.episode.air_date}
+                            />
+                        </View>
                     </View>
                 </Animated.View>
             </View>

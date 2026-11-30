@@ -3,10 +3,11 @@ import { Button } from "./ui/Button";
 import { useContext, useEffect, useState } from "react";
 import { isShowAvailable, sendShowCast } from "@/server/api";
 import { AppContext } from "@/contexts/appContext";
-import { Ban, ChevronDown, ChevronUp, Play } from "lucide-react-native";
+import { Ban, ChevronDown, ChevronUp, Play, RotateCcw } from "lucide-react-native";
 import { CustomText } from "./ui/CustomText";
 import { colors } from "@/constants/colors";
 import { cn, parseFRDate } from "@/etc/utils";
+import { ButtonDropdown } from "./ui/ButtonDropdown";
 
 type WatchButtonProps = ViewProps & {
     showId: string;
@@ -63,8 +64,16 @@ export const WatchButton = ({ showId, episodeInfo, nextStartTime = 0, shouldChec
         return null;
 
     return (
-        <View className={cn("flex-row gap-[1px] z-50", className)}>
-            <Button disabled={isAvailable === null || isAvailable === false} className="bg-primary flex-row gap-2 rounded-s-full flex-1" onPress={() => sendShowCast(server.ip, 'tmdb', showId, episodeInfo, nextStartTime ?? 0)} {...props}>
+        <View className={cn("flex-1 gap-2", className)}>
+            <ButtonDropdown
+                className="z-50"
+                disabled={isAvailable === null || isAvailable === false}
+                onPress={() => sendShowCast(server.ip, 'tmdb', showId, episodeInfo, nextStartTime ?? 0)}
+                options={Object.fromEntries(sources.map(source => [
+                    `${source.name} (${source.language})`,
+                    () => sendShowCast(server.ip, 'tmdb', showId, episodeInfo, nextStartTime, source.name, source.language)
+                ]))}
+            >
                 {
                     isAvailable === null ?
                     <ActivityIndicator /> :
@@ -83,28 +92,31 @@ export const WatchButton = ({ showId, episodeInfo, nextStartTime = 0, shouldChec
                         "Regarder"} ${showId.includes('tv') ? `S${episodeInfo?.season ?? 1}:E${episodeInfo?.episode ?? 1}` : ''}`
                     }
                 </CustomText>
-            </Button>
-            <View className="relative">
-                <Button className={cn("bg-primary rounded-none flex-1", expand ? 'rounded-tr-3xl' : 'rounded-e-full')} disabled={sources.length === 0} onPress={() => setExpand(!expand)}>
+            </ButtonDropdown>
+            {
+                nextStartTime > 0 &&
+                <ButtonDropdown
+                    className="z-40"
+                    theme='secondary'
+                    disabled={isAvailable === null || isAvailable === false}
+                    onPress={() => sendShowCast(server.ip, 'tmdb', showId, episodeInfo, 0)}
+                    options={Object.fromEntries(sources.map(source => [
+                        `${source.name} (${source.language})`,
+                        () => sendShowCast(server.ip, 'tmdb', showId, episodeInfo, 0, source.name, source.language)
+                    ]))}
+                >
                     {
-                        expand ?
-                        <ChevronUp color={colors.background} /> :
-                        <ChevronDown color={colors.background}/>
+                        isAvailable === null ?
+                        <ActivityIndicator /> :
+                        (
+                            isAvailable === false ?
+                            <Ban color={colors.text} size={20} /> :
+                            <RotateCcw color={colors.text} size={20} />
+                        )
                     }
-                </Button>
-                {
-                    expand &&
-                    <View className="absolute bg-primary w-32 top-full right-0 p-2 rounded-b-2xl border-t border-background">
-                        {
-                            sources.map(source => 
-                                <Button key={source.name + source.language} className="bg-transparent" onPress={() => sendShowCast(server.ip, 'tmdb', showId, episodeInfo, nextStartTime, source.name, source.language)}>
-                                    <CustomText className="text-background">{source.name} ({source.language})</CustomText>
-                                </Button>
-                            )
-                        }
-                    </View>
-                }
-            </View>
+                    <CustomText className="text-lg">Recommencer</CustomText>
+                </ButtonDropdown>                
+            }
         </View>
     )
 }

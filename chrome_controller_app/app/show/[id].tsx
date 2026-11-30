@@ -100,14 +100,8 @@ export default function Show()
                     )
                 }
             </ScrollView>
-            <View className="flex-row gap-2">
-                <WatchButton showId={showData.id} nextStartTime={showData.nextStartTime} episodeInfo={showData.currentEpisodeInfo} release_date={showData.release_date} className="flex-1"/>
-                {/* {
-                    showData.trailer &&
-                    <Button className={released ? "bg-transparent" : "flex-1 bg-primary rounded-full"} onPress={() => sendShowCast(server.ip, 'youtube', showData.trailer)}>
-                        <CustomText className={released ? "text-primary" : "text-background text-lg"}>Trailer</CustomText>
-                    </Button>
-                } */}
+            <View className="flex-row">
+                <WatchButton showId={showData.id} nextStartTime={showData.nextStartTime} episodeInfo={showData.currentEpisodeInfo} release_date={showData.release_date}/>
             </View>
         </DetailsPage>
     )

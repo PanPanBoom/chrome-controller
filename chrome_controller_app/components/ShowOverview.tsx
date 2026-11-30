@@ -16,8 +16,6 @@ type ShowOverviewProps = {
 export const ShowOverview = ({ showData }: ShowOverviewProps) => {
     const { server } = useContext(AppContext);
 
-    console.log(showData?.trailers);
-
     return (
         <>
             <CustomText className="text-justify">{showData.overview}</CustomText>
