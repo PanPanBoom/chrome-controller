@@ -49,7 +49,7 @@ export class TMDBApi extends Api
         params.append('language', 'fr-FR');
         params.append('page', page);
 
-        return await this.fetchApi(`list/${listId}?${params}`);
+        return this.fetchApi(`list/${listId}?${params}`);
     }
 
     async discoverShows(filter, paramsObject)
@@ -82,16 +82,7 @@ export class TMDBApi extends Api
     async getShowById(id)
     {
         return this.fetchApi(`${id}?language=fr-FR&append_to_response=credits,watch/providers,videos,combined_credits`);
-                // .then(async (show) => await createFromTMDB(id, show, this));
     }
-
-    // async getShowMinimalById(id)
-    // {
-    //     const mediaType = id.split('/')[0];
-
-    //     return this.fetchApi(`${id}?language=fr-FR`)
-    //             .then(async (show) => await formatForCarousel(mediaType, show, this));
-    // }
 
     async getSeasonByNumber(showId, seasonNumber)
     {
@@ -117,26 +108,13 @@ export class TMDBApi extends Api
 
     async getEpisode(showId, episodeInfo)
     {
-        return this.fetchApi(`${showId}/season/${episodeInfo?.season ?? 1}/episode/${episodeInfo?.episode ?? 1}`)
-            // .then(episode => Episode.details(episode, this));
+        return this.fetchApi(`${showId}/season/${episodeInfo?.season ?? 1}/episode/${episodeInfo?.episode ?? 1}`);
     }
 
     async getCombinedCredits(personId)
     {
         return this.fetchApi(`${personId}/combined_credits?language=fr-FR`);
     }
-
-    // async getPeopleFilmography(id)
-    // {
-    //     return this.fetchApi(`${id}/combined_credits?language=fr-FR`)
-    //         .then(async data => await People.buildFilmography(data.cast, this));
-    // }
-
-    // async getPeopleProductions(id)
-    // {
-    //     return this.fetchApi(`${id}/combined_credits?language=fr-FR`)
-    //         .then(data => People.buildProductions(data.crew, this));
-    // }
 
     async getCredit(creditId)
     {

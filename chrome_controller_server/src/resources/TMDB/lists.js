@@ -1,6 +1,8 @@
 import { getLastMonthRange, toYMD, addDays, slugify, serverLog } from "../../utils.js";
 
-export const baseListsFilters = {
+export const listsId = [84979, 5905];
+
+export const baseDiscoverFilters = {
     "Pépites méconnues": {
         'sort_by': 'vote_average.desc',
         'vote_count.gte': 200,
@@ -29,7 +31,7 @@ export const baseListsFilters = {
 const { start, end } = getLastMonthRange();
 const today = new Date();
 
-export const specificListsFilters = {
+export const specificDiscoverFilters = {
     "movie": {
         "Actuellement au cinéma": {
             'include_adult': false,
@@ -99,19 +101,16 @@ export const specificListsFilters = {
 };
 
 export const getFiltersBySlug = (slug, mediaType) => {
-    serverLog(slug, mediaType, '\n');
-    for (const [title, filters] of Object.entries(baseListsFilters))
+    for (const [title, filters] of Object.entries(baseDiscoverFilters))
     {
-        serverLog(slugify(title));
         if (slugify(title) === slug)
             return { title, filters, category: 'base' };
     }
 
-    if (mediaType && specificListsFilters[mediaType])
+    if (mediaType && specificDiscoverFilters[mediaType])
     {
-        for (const [title, filters] of Object.entries(specificListsFilters[mediaType]))
+        for (const [title, filters] of Object.entries(specificDiscoverFilters[mediaType]))
         {
-            serverLog(slugify(title));
             if (slugify(title) === slug)
                 return { title, filters, category: mediaType };
         }

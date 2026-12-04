@@ -1,3 +1,4 @@
+import { serverLog } from "../../utils.js";
 import { Resource } from "../Resource.js";
 import { YoutubeApi } from "./YoutubeApi.js";
 import { YoutubeMapper } from "./YoutubeMapper.js";
@@ -24,7 +25,7 @@ export class Youtube extends Resource
     getShowById(id)
     {
         return this.api.getShowById(id)
-            .then(res => this.mapper.carousel(res.data.items[0]));
+            .then(res => res.data.items.length > 0 && this.mapper.carousel(res.data.items[0]))
     }
 
     async sendListsRequest(filter)

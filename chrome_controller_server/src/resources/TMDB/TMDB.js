@@ -3,7 +3,7 @@ import { serverLog, slugify } from "../../utils.js";
 import { Resource } from "../Resource.js";
 import { TMDBApi } from "./TMDBApi.js";
 import { TMDBMapperManager } from "./TMDBMapperManager.js";
-import { baseListsFilters, specificListsFilters } from "./lists.js";
+import { baseDiscoverFilters, listsId, specificDiscoverFilters } from "./lists.js";
 import { getAllShows, getShowsByFilter } from "../../db.js";
 import { excludedGenreIds } from "./mappers/People.js";
 import * as Credit from './domain/Credit.js';
@@ -52,14 +52,14 @@ export class TMDB extends Resource
 
     async sendListsRequest(filter)
     {
-        const baseListsArray = await Promise.all(Object.entries(baseListsFilters).map(async ([label, params]) => {
+        const baseListsArray = await Promise.all(Object.entries(baseDiscoverFilters).map(async ([label, params]) => {
             const shows = await this.discoverShows(filter, params);
             const formattedShows = shows.results.map(show => this.mapper.carousel(show));
 
             return [ label, {shows: formattedShows, id: slugify(label), mediaType: filter} ];
         }));
 
-        const specificListsArray = await Promise.all(Object.entries(specificListsFilters).map(async ([filterKey, filterLists]) => {
+        const specificListsArray = await Promise.all(Object.entries(specificDiscoverFilters).map(async ([filterKey, filterLists]) => {
             if(filterKey === filter || filter === "all")
                 return await Promise.all(Object.entries(filterLists).map(async ([label, params]) => {
                     const shows = await this.discoverShows(filterKey, params);
@@ -71,28 +71,32 @@ export class TMDB extends Resource
             return [];
         }));
 
-        // serverLog(await this.getListById(84979, filter));
+        const lists = await Promise.all(listsId.map(listId => this.getListById(listId, filter)));
 
         return {
             ...Object.fromEntries(specificListsArray.flat()),
-            ...(await this.getListById(84979, filter)),
+            ...Object.assign({}, ...lists.filter(Boolean)),
             ...Object.fromEntries(baseListsArray)
         }
     }
 
-    async getListById(listId, filter)
+    async getListById(listId, filter, page = 0)
     {
-        const first = await this.api.getListById(listId, 1);
-        const last = Math.ceil(first.item_count / first.items.length);
+        const first = await this.api.getListById(listId, Math.max(page, 1));
+        const last = first.total_pages;
 
-        const rest = await Promise.all(Array.from({ length: Math.max(0, last - 1) }, (_, i) => this.api.getListById(listId, i + 2)));
-
-        const items = [first, ...rest].flatMap((r) => r.items).map(show => this.mapper.carousel(show));
+        let rest = [];
+        if(page === 0)
+            rest = await Promise.all(Array.from({ length: Math.max(0, last - 1) }, (_, i) => this.api.getListById(listId, i + 2)));
+    
+        const items = [first, ...rest].flatMap((r) => r.items).map(show => page > 0 ? this.mapper.list(show) : this.mapper.carousel(show));
 
         return { 
             [first.name]: {
-                id: slugify(first.name),
-                shows: filter === 'all' ? items : items.filter(item => item.media_type === filter)
+                id: listId,
+                shows: filter === 'all' ? items : items.filter(item => item.media_type === filter),
+                mediaType: filter,
+                total_pages: last
             } 
         };
     }
