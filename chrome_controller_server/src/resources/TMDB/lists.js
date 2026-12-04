@@ -1,8 +1,20 @@
 import { getLastMonthRange, toYMD, addDays, slugify, serverLog } from "../../utils.js";
 
-export const listsId = [84979, 5905];
+export const listsId = [5905];
 
 export const baseDiscoverFilters = {
+    // "Marvel": {
+    //     'with_companies': 420,
+    //     'sort_by': 'primary_release_date.asc'
+    // },
+    "MCU": {
+        'with_keywords': 180547,
+        'sort_by': 'primary_release_date.asc'
+    },
+    "Disney": {
+        'with_companies': 2,
+        'sort_by': 'primary_release_date.asc'
+    },
     "Pépites méconnues": {
         'sort_by': 'vote_average.desc',
         'vote_count.gte': 200,

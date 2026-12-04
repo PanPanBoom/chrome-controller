@@ -1,6 +1,7 @@
 import { Api } from "../Api.js";
 import 'dotenv/config';
 import { runAt } from '../../utils.js';
+import { serverLog } from "../../utils.js";
 
 export class TMDBApi extends Api
 {
@@ -52,9 +53,10 @@ export class TMDBApi extends Api
         return this.fetchApi(`list/${listId}?${params}`);
     }
 
-    async discoverShows(filter, paramsObject)
+    async discoverShows(filter, page, paramsObject)
     {
         const params = new URLSearchParams();
+        params.append('page', page);
 
         for(const [key, value] of Object.entries(paramsObject))
             params.append(key, value);

@@ -1,5 +1,5 @@
 import { ShowScrapper } from "../../source/ShowScrapper.js";
-import { serverLog, slugify } from "../../utils.js";
+import { serverLog, slugify, dateParser } from "../../utils.js";
 import { Resource } from "../Resource.js";
 import { TMDBApi } from "./TMDBApi.js";
 import { TMDBMapperManager } from "./TMDBMapperManager.js";
@@ -53,7 +53,7 @@ export class TMDB extends Resource
     async sendListsRequest(filter)
     {
         const baseListsArray = await Promise.all(Object.entries(baseDiscoverFilters).map(async ([label, params]) => {
-            const shows = await this.discoverShows(filter, params);
+            const shows = await this.discoverShows(filter, 1, params);
             const formattedShows = shows.results.map(show => this.mapper.carousel(show));
 
             return [ label, {shows: formattedShows, id: slugify(label), mediaType: filter} ];
@@ -62,7 +62,7 @@ export class TMDB extends Resource
         const specificListsArray = await Promise.all(Object.entries(specificDiscoverFilters).map(async ([filterKey, filterLists]) => {
             if(filterKey === filter || filter === "all")
                 return await Promise.all(Object.entries(filterLists).map(async ([label, params]) => {
-                    const shows = await this.discoverShows(filterKey, params);
+                    const shows = await this.discoverShows(filterKey, 1, params);
                     const formattedShows = shows.results.map(show => this.mapper.carousel(show));
 
                     return [ label, {shows: formattedShows, id: slugify(label), mediaType: filterKey} ];
@@ -144,36 +144,65 @@ export class TMDB extends Resource
         return this.mapper.details({ ...person, media_type: 'person' }, mainShows.map(show => this.mapper.carousel(show)));
     }
 
-    async discoverShows(filter, paramsObject)
+    async discoverShows(filter, page, paramsObject)
     {
-        if(filter === "all")
-        {
-            const [movies, tvShows] = await Promise.all([
-                this.discoverShows("movie", paramsObject),
-                this.discoverShows("tv", paramsObject)
-            ]);
-
-            const mixedResults = [];
-            for(let i = 0; i < Math.max(movies.results.length, tvShows.results.length); i++)
+        return this.fetchWithCache(JSON.stringify(paramsObject), `${filter}.${page}`, async () => {
+            if (filter !== "all")
             {
-                if(movies.results[i]) mixedResults.push(movies.results[i]);
-                if(tvShows.results[i]) mixedResults.push(tvShows.results[i]);
-            }
-
-            return {
-                total_pages: Math.max(movies.total_pages, tvShows.total_pages),
-                results: mixedResults.slice(0, 20)
-            };
-        }
-
-        return this.api.discoverShows(filter, paramsObject)
-            .then(list => {
+                const list = await this.api.discoverShows(filter, page, paramsObject);
                 return {
                     total_pages: list.total_pages,
-                    results: list.results.map(show => ({ ...show, media_type: filter }))
+                    total_results: list.total_results,
+                    results: list.results.map(show => ({ ...show, media_type: filter })),
                 };
             }
-        );
+
+            const PAGE_SIZE = 20;
+            const tmdbPages = Math.ceil((page * PAGE_SIZE) / 20);    // = page, tant que PAGE_SIZE vaut 20
+
+            // pages 1..tmdbPages de chaque type, en parallèle, déjà étiquetées movie/tv
+            const fetchUpTo = async (type) => {
+                const pages = await Promise.all(
+                    Array.from({ length: tmdbPages }, (_, i) => this.discoverShows(type, i + 1, paramsObject))
+                );
+                return {
+                    results: pages.flatMap(p => p.results),
+                    total_results: pages[0].total_results,
+                };
+            };
+
+            const [movies, tvShows] = await Promise.all([fetchUpTo("movie"), fetchUpTo("tv")]);
+
+            const dateOf = (show) => {
+                const date = show.release_date ?? show.first_air_date;
+                if (!date || date.length === 0) return 0;
+                return new Date(date).getTime();
+            };
+
+            const mixed = [...movies.results, ...tvShows.results].sort((a, b) => {
+                switch(paramsObject.sort_by)
+                {
+                    case 'primary_release_date.asc':
+                        return dateOf(a) - dateOf(b);
+                        break;
+                    case 'popularity.desc':
+                        return (b.popularity ?? 0) - (a.popularity ?? 0);
+                        break;
+                    case 'vote_average.desc':
+                        return (b.vote_average ?? 0) - (a.vote_average ?? 0);
+                        break;
+                    default:
+                        return (b.popularity ?? 0) - (a.popularity ?? 0);
+                }
+            });
+
+            serverLog(movies.total_results + tvShows.total_results);
+
+            return {
+                total_pages: Math.ceil((movies.total_results + tvShows.total_results) / PAGE_SIZE),
+                results: mixed.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+            };
+        });
     }
 
     getSeasonByNumber(showId, seasonNumber)

@@ -35,10 +35,8 @@ export default function listRoutes(io)
             return;
         }
 
-        serverLog(req.params.listId, req.query.mediaType);
-
         const { title, filters, category } = getFiltersBySlug(req.params.listId, req.query.mediaType);
-        ResourceManager.resources.tmdb.discoverShows(req.query.mediaType, { ...filters, page: req.query.page })
+        ResourceManager.resources.tmdb.discoverShows(req.query.mediaType, req.query.page, filters)
             .then(list => res.json({
                 title,
                 total_pages: list.total_pages,
